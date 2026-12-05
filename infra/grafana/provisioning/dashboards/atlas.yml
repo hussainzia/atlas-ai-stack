@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: atlas
+    folder: Atlas
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

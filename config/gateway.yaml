@@ -1,0 +1,77 @@
+# Atlas LLM Gateway configuration.
+# ${VAR} and ${VAR:-default} are expanded from the environment.
+
+redis_url: ${REDIS_URL:-}          # empty -> in-memory limiter/budget (single replica only)
+allow_chaos: ${ATLAS_ALLOW_CHAOS:-true}   # lets X-Atlas-Chaos force provider failures (demo only!)
+
+circuit_breaker:
+  failure_threshold: 3     # consecutive failures before a provider is skipped
+  cooldown_seconds: 30     # how long it stays skipped before a trial request
+
+providers:
+  anthropic:
+    type: anthropic
+    api_key: ${ANTHROPIC_API_KEY:-}
+    base_url: https://api.anthropic.com
+    timeout_seconds: 60
+  openai:
+    type: openai
+    api_key: ${OPENAI_API_KEY:-}
+    base_url: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    timeout_seconds: 60
+  ollama:
+    type: ollama
+    base_url: ${OLLAMA_URL:-http://localhost:11434}
+    enabled: ${OLLAMA_ENABLED:-false}
+    timeout_seconds: 120
+  mock:
+    type: mock            # offline, deterministic. Grounded extractive answers for RAG prompts.
+
+# Routes are what clients ask for in the `model` field. Each is an ordered
+# fallback chain: the gateway tries entries in order and fails over on
+# timeouts, 429s, 5xx and open circuits. Model IDs change often; update them here.
+routes:
+  smart:
+    - { provider: anthropic, model: "${ATLAS_SMART_ANTHROPIC_MODEL:-claude-sonnet-4-5}" }
+    - { provider: openai,    model: "${ATLAS_SMART_OPENAI_MODEL:-gpt-4o}" }
+    - { provider: ollama,    model: "${ATLAS_OLLAMA_MODEL:-llama3.1}" }
+    - { provider: mock,      model: mock-smart }
+  fast:
+    - { provider: openai,    model: "${ATLAS_FAST_OPENAI_MODEL:-gpt-4o-mini}" }
+    - { provider: anthropic, model: "${ATLAS_FAST_ANTHROPIC_MODEL:-claude-haiku-4-5}" }
+    - { provider: ollama,    model: "${ATLAS_OLLAMA_MODEL:-llama3.1}" }
+    - { provider: mock,      model: mock-fast }
+  local:
+    - { provider: ollama,    model: "${ATLAS_OLLAMA_MODEL:-llama3.1}" }
+    - { provider: mock,      model: mock-local }
+
+embedding_routes:
+  default:
+    - { provider: openai, model: text-embedding-3-small }
+    - { provider: ollama, model: nomic-embed-text }
+    - { provider: mock,   model: hash-384 }
+
+# USD per 1M tokens. Used for budgets; unknown models cost 0.
+pricing:
+  claude-sonnet-4-5: { input: 3.00, output: 15.00 }
+  claude-haiku-4-5:  { input: 1.00, output: 5.00 }
+  gpt-4o:            { input: 2.50, output: 10.00 }
+  gpt-4o-mini:       { input: 0.15, output: 0.60 }
+  text-embedding-3-small: { input: 0.02, output: 0.0 }
+
+teams:
+  mentor:
+    api_key: ${ATLAS_MENTOR_KEY:-atlas-mentor-dev-key}
+    monthly_budget_usd: 25
+    rate_limit: { requests_per_minute: 120, burst: 30 }
+    routes: [smart, fast, local, default]
+  research:
+    api_key: ${ATLAS_RESEARCH_KEY:-atlas-research-dev-key}
+    monthly_budget_usd: 100
+    rate_limit: { requests_per_minute: 60, burst: 10 }
+    routes: [smart, fast, default]
+  interns:
+    api_key: ${ATLAS_INTERNS_KEY:-atlas-interns-dev-key}
+    monthly_budget_usd: 5
+    rate_limit: { requests_per_minute: 10, burst: 3 }
+    routes: [fast, local]

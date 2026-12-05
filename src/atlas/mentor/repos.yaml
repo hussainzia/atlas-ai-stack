@@ -1,0 +1,93 @@
+# The 10 repos the Mentor teaches from. Summaries in knowledge/ are hand-written
+# seeds; `atlas ingest --online` also pulls each live README.
+repos:
+  - id: awesome-llm-apps
+    name: Awesome LLM Apps
+    repo: theunwindai/awesome-llm-apps
+    alt_repos: [Shubhamsaboo/awesome-llm-apps]
+    level: intermediate
+    kind: project-gallery
+    est_hours: 12
+    tags: [rag, agents, multi-agent, mcp, voice, memory, fine-tuning, apps, projects]
+    why: Copy-and-run reference apps. Best place to see how working agents and RAG apps are wired end to end.
+
+  - id: generative-ai-for-beginners
+    name: Generative AI for Beginners
+    repo: microsoft/generative-ai-for-beginners
+    level: beginner
+    kind: course
+    est_hours: 24
+    tags: [fundamentals, prompting, rag, function-calling, security, fine-tuning, slm, open-source-models]
+    why: A structured 21-lesson on-ramp from "what is an LLM" to RAG, function calling and fine-tuning.
+
+  - id: llm-course
+    name: LLM Course
+    repo: mlabonne/llm-course
+    level: advanced
+    kind: course
+    est_hours: 40
+    tags: [fundamentals, fine-tuning, quantization, evaluation, rag, agents, inference, deployment, security]
+    why: The deep end. How LLMs are trained, aligned, quantized and served, with notebooks.
+
+  - id: prompt-engineering-guide
+    name: Prompt Engineering Guide
+    repo: dair-ai/Prompt-Engineering-Guide
+    level: beginner
+    kind: guide
+    est_hours: 8
+    tags: [prompting, chain-of-thought, react, rag, function-calling, reasoning, research]
+    why: The reference for prompting techniques, from zero-shot through ReAct, with links to the papers.
+
+  - id: ai-agents-for-beginners
+    name: AI Agents for Beginners
+    repo: microsoft/ai-agents-for-beginners
+    level: beginner
+    kind: course
+    est_hours: 20
+    tags: [agents, design-patterns, tool-use, agentic-rag, planning, multi-agent, mcp, memory, production, security]
+    why: The clearest course on agentic design patterns, ending with production, memory, protocols and security.
+
+  - id: ai-projects-500
+    name: 500+ AI Projects with Code
+    repo: ashishpatel26/500-AI-Machine-learning-Deep-learning-Computer-vision-NLP-Projects-with-code
+    level: intermediate
+    kind: project-list
+    est_hours: 6
+    tags: [projects, machine-learning, deep-learning, computer-vision, nlp, portfolio]
+    why: A huge index of project ideas with code across ML, CV and NLP. Use it to pick portfolio projects.
+
+  - id: hf-agents-course
+    name: Hugging Face Agents Course
+    repo: huggingface/agents-course
+    level: intermediate
+    kind: course
+    est_hours: 25
+    tags: [agents, smolagents, llamaindex, langgraph, agentic-rag, function-calling, observability, evaluation, benchmark]
+    why: Hands-on agents with three real frameworks and a benchmarked final project you can certify.
+
+  - id: awesome-ai-agents
+    name: Awesome AI Agents
+    repo: e2b-dev/awesome-ai-agents
+    level: intermediate
+    kind: landscape-list
+    est_hours: 4
+    tags: [agents, landscape, open-source, frameworks, products, research]
+    why: A map of the agent landscape, open-source and closed. Use it to know what already exists before building.
+
+  - id: genai-agents
+    name: GenAI Agents
+    repo: NirDiamant/GenAI_Agents
+    level: intermediate
+    kind: tutorials
+    est_hours: 20
+    tags: [agents, langgraph, multi-agent, tutorials, patterns, memory, notebooks, projects]
+    why: Dozens of runnable agent notebooks, from a first conversational agent to complex multi-agent systems.
+
+  - id: agents-towards-production
+    name: Agents Towards Production
+    repo: NirDiamant/agents-towards-production
+    level: advanced
+    kind: tutorials
+    est_hours: 25
+    tags: [production, deployment, memory, observability, tracing, evaluation, security, tool-integration, gpu, multi-agent]
+    why: The production playbook. Each tutorial covers one building block of a real agent stack.
