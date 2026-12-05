@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Mentor Console</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #12161b; --line: #222a33; --text: #e6edf3; --dim: #8b98a5;
+    --amber: #f5a524; --green: #3fb950; --red: #f85149; --blue: #58a6ff; --violet: #b392f0;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  header h1 { font: 700 17px var(--mono); margin: 0; letter-spacing: .5px; }
+  header h1 b { color: var(--amber); }
+  header .sub { color: var(--dim); font-size: 13px; }
+  header .spacer { flex: 1; }
+  .chaos { display: flex; gap: 6px; align-items: center; font: 12px var(--mono); color: var(--dim); }
+  .chaos label { border: 1px solid var(--line); padding: 3px 9px; border-radius: 99px; cursor: pointer; user-select: none; }
+  .chaos input { display: none; }
+  .chaos input:checked + span { color: var(--red); }
+  .chaos label:has(input:checked) { border-color: var(--red); background: #f8514914; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+  #chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  #log { flex: 1; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; }
+  .msg { max-width: 860px; }
+  .msg.you { align-self: flex-end; background: #1f6feb22; border: 1px solid #1f6feb55; padding: 10px 14px; border-radius: 12px 12px 2px 12px; }
+  .msg.bot .body { background: var(--panel); border: 1px solid var(--line); padding: 14px 18px; border-radius: 2px 12px 12px 12px; }
+  .msg.bot .meta { font: 12px var(--mono); color: var(--dim); margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill { padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); }
+  .pill.good { color: var(--green); border-color: #3fb95055; } .pill.warn { color: var(--amber); border-color: #f5a52455; }
+  .body h1 { font-size: 18px; margin: 0 0 4px; } .body h2 { font-size: 15px; color: var(--amber); margin: 14px 0 4px; }
+  .body ul { margin: 4px 0; padding-left: 20px; } .body code { font: 13px var(--mono); background: #ffffff10; padding: 1px 5px; border-radius: 4px; }
+  .body a { color: var(--blue); } .body em { color: var(--dim); }
+  sup.c { color: var(--amber); font: 600 11px var(--mono); cursor: help; }
+  .cites { margin-top: 10px; display: grid; gap: 6px; }
+  .cite { font-size: 13px; border-left: 2px solid var(--amber); padding: 2px 10px; color: var(--dim); }
+  .cite b { color: var(--text); font-weight: 600; }
+  #chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 28px 12px; }
+  #chips button { background: none; border: 1px solid var(--line); color: var(--dim); border-radius: 99px; padding: 5px 12px; cursor: pointer; font: 13px var(--sans); }
+  #chips button:hover { color: var(--text); border-color: var(--dim); }
+  form { display: flex; gap: 10px; padding: 14px 28px 22px; }
+  form input { flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 12px 14px; font: 15px var(--sans); outline: none; }
+  form input:focus { border-color: var(--amber); }
+  form button { background: var(--amber); color: #111; border: 0; border-radius: 10px; padding: 0 20px; font-weight: 700; cursor: pointer; }
+  aside { overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+  aside h3 { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: 1.2px; color: var(--dim); margin: 0 0 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .prov { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; font: 13px var(--mono); padding: 3px 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); } .dot.open { background: var(--red); } .dot.half_open { background: var(--amber); }
+  .bar { height: 6px; background: #ffffff10; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--amber)); }
+  .small { font: 12px var(--mono); color: var(--dim); }
+  .steps div, .attempts div { font: 12px var(--mono); padding: 2px 0; }
+  .steps b { color: var(--violet); }
+  table { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
+  th { text-align: left; color: var(--dim); font-weight: 500; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  td { padding: 3px 4px; border-bottom: 1px solid #ffffff08; }
+  .sent { font-size: 12.5px; padding: 4px 8px; border-radius: 6px; margin-bottom: 4px; }
+  .sent.supported { background: #3fb95014; border-left: 2px solid var(--green); }
+  .sent.unsupported { background: #f8514914; border-left: 2px solid var(--red); }
+  .sent.uncited { background: #f5a52414; border-left: 2px solid var(--amber); }
+  .sent.abstain { border-left: 2px solid var(--dim); }
+  .empty { color: var(--dim); font-size: 13px; }
+  .typing { color: var(--dim); font: 13px var(--mono); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } aside { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ATLAS<b>/</b>mentor</h1>
+  <span class="sub">10 repos · hybrid RAG · every call through the gateway</span>
+  <span class="spacer"></span>
+  <div class="chaos" title="Inject failures into the gateway's fallback chain">
+    chaos:
+    <label><input type="checkbox" value="anthropic"><span>anthropic</span></label>
+    <label><input type="checkbox" value="openai"><span>openai</span></label>
+    <label><input type="checkbox" value="ollama"><span>ollama</span></label>
+  </div>
+</header>
+<main>
+  <section id="chat">
+    <div id="log">
+      <div class="msg bot"><div class="body">
+        <h1>Hi, I'm the Atlas Mentor.</h1>
+        I've read the 10 repos that turn software engineers into AI agent engineers, plus the code I run on.
+        Ask me what any of them covers, which one to start with, or for a week-by-week roadmap.
+        Every sentence I write is checked against the source it cites.
+      </div></div>
+    </div>
+    <div id="chips">
+      <button>Give me an 8 week roadmap, beginner, 6 hours per week</button>
+      <button>Which course should I take to learn agent design patterns?</button>
+      <button>How does the gateway handle provider failover?</button>
+      <button>Why combine BM25 with dense vectors?</button>
+      <button>Compare GenAI Agents vs Agents Towards Production</button>
+      <button>list all repos</button>
+    </div>
+    <form id="f"><input id="q" placeholder="Ask the Mentor…" autocomplete="off" autofocus><button>Send</button></form>
+  </section>
+  <aside>
+    <div><h3>Gateway</h3><div class="card" id="gw"><span class="empty">loading…</span></div></div>
+    <div><h3>Last request</h3><div class="card" id="att"><span class="empty">Ask something to see the fallback chain.</span></div></div>
+    <div><h3>Agent trace</h3><div class="card steps" id="steps"><span class="empty">—</span></div></div>
+    <div><h3>Retrieval (dense · bm25 · rerank)</h3><div class="card" id="ret"><span class="empty">—</span></div></div>
+    <div><h3>Citation check</h3><div class="card" id="ver"><span class="empty">—</span></div></div>
+  </aside>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function md(text) {
+  const lines = esc(text).split("\n"); let out = "", inList = false;
+  const inline = s => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/(^|\s)_(.+?)_(?=\s|$)/g, "$1<em>$2</em>")
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[(\d+(?:,\s*\d+)*)\]/g, '<sup class="c">[$1]</sup>');
+  for (let l of lines) {
+    const li = l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/);
+    if (li) { if (!inList) { out += "<ul>"; inList = true; } out += `<li>${inline(li[1].replace(/^\[ \] /, "☐ "))}</li>`; continue; }
+    if (inList && /^\s{2,}\S/.test(l)) { out = out.replace(/<\/li>$/, "<br>" + inline(l.trim()) + "</li>"); continue; }
+    if (inList) { out += "</ul>"; inList = false; }
+    if (l.startsWith("## ")) out += `<h2>${inline(l.slice(3))}</h2>`;
+    else if (l.startsWith("# ")) out += `<h1>${inline(l.slice(2))}</h1>`;
+    else if (l.trim()) out += `<p style="margin:6px 0">${inline(l)}</p>`;
+  }
+  return out + (inList ? "</ul>" : "");
+}
+
+function add(role, html) {
+  const d = document.createElement("div"); d.className = "msg " + role; d.innerHTML = html;
+  $("#log").appendChild(d); $("#log").scrollTop = 1e9; return d;
+}
+
+async function refreshGateway() {
+  try {
+    const g = await (await fetch("/api/gateway")).json();
+    const u = g.usage, pct = Math.min(100, 100 * u.spent_usd / u.monthly_budget_usd);
+    $("#gw").innerHTML = Object.entries(g.status.providers).map(([n, p]) =>
+      `<div class="prov"><span class="dot ${p.available ? (p.circuit === "closed" ? "ok" : p.circuit) : ""}"></span>
+       <span>${n}</span><span class="small">${p.available ? p.circuit.replace("_", "-") : "no key"}</span></div>`).join("") +
+      `<div class="small" style="margin-top:10px">team <b>${u.team}</b> · $${u.spent_usd.toFixed(4)} of $${u.monthly_budget_usd}</div>
+       <div class="bar"><i style="width:${pct}%"></i></div>`;
+  } catch { $("#gw").innerHTML = '<span class="empty">gateway unreachable</span>'; }
+}
+
+function renderSide(r) {
+  $("#steps").innerHTML = r.steps.map(s => `<div><b>${esc(s.tool)}</b> ${esc(s.output_summary)} <span class="small">${s.ms ? s.ms + "ms" : ""}</span></div>`).join("");
+  const d = r.data || {}, gw = d.gateway;
+  $("#att").innerHTML = gw ? gw.attempts.map(a => {
+    const icon = a.outcome === "ok" ? "✔" : a.outcome.startsWith("skipped") ? "–" : "✘";
+    const col = a.outcome === "ok" ? "var(--green)" : a.outcome.startsWith("skipped") ? "var(--dim)" : "var(--red)";
+    return `<div class="attempts"><div><span style="color:${col}">${icon}</span> ${a.provider} <span class="small">${esc(a.model)} · ${a.outcome}</span></div></div>`;
+  }).join("") + `<div class="small" style="margin-top:6px">${gw.failovers} failover(s) · ${gw.latency_ms}ms · $${gw.cost_usd}</div>`
+    : '<span class="empty">No LLM call (tool-only answer).</span>';
+  $("#ret").innerHTML = d.retrieval ? `<table><tr><th>#</th><th>chunk</th><th>d</th><th>b</th><th>score</th></tr>` +
+    d.retrieval.map(x => `<tr><td>${x.n}</td><td>${esc(x.title).slice(0, 26)}</td><td>${x.dense_rank ?? "·"}</td><td>${x.bm25_rank ?? "·"}</td><td>${x.score}</td></tr>`).join("") + "</table>"
+    : '<span class="empty">—</span>';
+  const v = d.verification;
+  $("#ver").innerHTML = v ? `<div class="small" style="margin-bottom:8px">grounded ${(v.grounded_ratio * 100).toFixed(0)}% · ${v.supported} ✔ ${v.unsupported} ✘ ${v.uncited} ?</div>` +
+    v.sentences.map(s => `<div class="sent ${s.verdict}">${esc(s.sentence)} <span class="small">${s.verdict} ${s.support ? "· " + s.support : ""}</span></div>`).join("")
+    : '<span class="empty">—</span>';
+}
+
+async function ask(message) {
+  add("you", esc(message));
+  const pending = add("bot", '<div class="typing">thinking · retrieving · verifying…</div>');
+  const chaos = [...document.querySelectorAll(".chaos input:checked")].map(i => i.value).join(",") || null;
+  try {
+    const res = await fetch("/api/mentor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, chaos }) });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.detail || res.statusText);
+    const d = r.data || {}, v = d.verification;
+    const cites = (d.citations || []).map(c => `<div class="cite"><b>[${c.n}] ${esc(c.title)}</b> › ${esc(c.section || "")}<br>${/^https?:/.test(c.url) ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a>` : `<span class="small">${esc(c.url)}</span>`}</div>`).join("");
+    const meta = [`<span class="pill">${r.intent}</span>`];
+    if (v) meta.push(`<span class="pill ${v.grounded_ratio >= .8 ? "good" : "warn"}">grounded ${(v.grounded_ratio * 100).toFixed(0)}%</span>`);
+    if (d.gateway) meta.push(`<span class="pill">via ${d.gateway.provider}${d.gateway.failovers ? ` after ${d.gateway.failovers} failover(s)` : ""}</span>`);
+    pending.innerHTML = `<div class="body">${md(r.answer)}${cites ? `<div class="cites">${cites}</div>` : ""}</div><div class="meta">${meta.join("")}</div>`;
+    renderSide(r);
+  } catch (e) {
+    pending.innerHTML = `<div class="body" style="border-color:var(--red)">Error: ${esc(e.message)}</div>`;
+  }
+  $("#log").scrollTop = 1e9; refreshGateway();
+}
+
+$("#f").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) { $("#q").value = ""; ask(q); } };
+document.querySelectorAll("#chips button").forEach(b => b.onclick = () => ask(b.textContent));
+refreshGateway(); setInterval(refreshGateway, 5000);
+</script>
+</body>
+</html>
