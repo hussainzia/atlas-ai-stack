@@ -15,3 +15,8 @@ data/
 secrets.h
 *.pem
 *.key
+
+# Backups (contain .env secrets)
+backups/
+restored-config/
+data.before-restore-*/
