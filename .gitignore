@@ -10,3 +10,8 @@ build/
 .env
 data/
 .DS_Store
+
+# Secrets: never commit
+secrets.h
+*.pem
+*.key

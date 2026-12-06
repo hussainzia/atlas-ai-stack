@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import os
 import re
 from pathlib import Path
@@ -83,10 +84,12 @@ class GatewayConfig(BaseModel):
     teams: dict[str, Team]
 
     def team_for_key(self, api_key: str) -> Team | None:
+        # Check every team with a constant-time compare so timing can't leak key bytes.
+        found = None
         for team in self.teams.values():
-            if api_key and team.api_key == api_key:
-                return team
-        return None
+            if api_key and team.api_key and hmac.compare_digest(team.api_key.encode(), api_key.encode()):
+                found = team
+        return found
 
     def cost_usd(self, model: str, prompt_tokens: int, completion_tokens: int) -> float:
         price = self.pricing.get(model)
