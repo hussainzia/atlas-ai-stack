@@ -1,5 +1,7 @@
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,6 +16,16 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
       - run: atlas demo
+      - name: Load test (20 users, 30 s)
+        if: matrix.python == '3.12'
+        env:
+          ATLAS_LOADTEST_KEY: ci-load-test-key-0123456789
+        run: |
+          atlas serve gateway --port 8080 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/health && break; sleep 1; done
+          python scripts/loadtest.py --users 20 --seconds 30 --max-p95-ms 500
+      - name: Backup scripts parse
+        run: bash -n scripts/backup.sh && bash -n scripts/restore.sh
   docker:
     runs-on: ubuntu-latest
     steps:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -14,7 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
-from atlas.gateway.config import GatewayConfig, Team, load_config
+from atlas.gateway.config import GatewayConfig, Team, load_config, paid_providers, safety_problems
 from atlas.gateway.limits import Limits, MemoryStore, RedisStore, retry_after_header
 from atlas.gateway.providers import ChatRequest, ChatResult, EmbedResult, build_providers
 from atlas.gateway.router import AllProvidersFailed, Router
@@ -47,6 +48,12 @@ def create_app(
     http_client: httpx.AsyncClient | None = None,
 ) -> FastAPI:
     cfg = config or load_config()
+    problems = safety_problems(cfg)
+    if problems and os.environ.get("ATLAS_ENV", "").lower() == "production":
+        raise RuntimeError("refusing to start with ATLAS_ENV=production:\n  - " + "\n  - ".join(problems))
+    if problems and paid_providers(cfg):
+        for problem in problems:
+            log.warning("UNSAFE with paid providers %s enabled: %s", paid_providers(cfg), problem)
     if store is None:
         store = RedisStore.from_url(cfg.redis_url) if cfg.redis_url else MemoryStore()
     metrics = Metrics()

@@ -1,0 +1,55 @@
+# Alert rules for the Atlas gateway. Prometheus loads these (see prometheus.yml) and shows them at
+# http://localhost:9090/alerts. To get notified (email, Telegram, Slack), add an Alertmanager.
+groups:
+  - name: atlas-gateway
+    rules:
+      - alert: GatewayDown
+        expr: up{job="atlas-gateway"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Gateway is not answering /metrics"
+          runbook: "docs/OPERATIONS.md#gateway-down"
+
+      - alert: GatewayUpstreamFailures
+        expr: |
+          sum(rate(atlas_gateway_requests_total{status="upstream_failed"}[5m]))
+            / clamp_min(sum(rate(atlas_gateway_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 5% of requests failed on every provider in their route"
+          runbook: "docs/OPERATIONS.md#providers-failing"
+
+      - alert: ProviderCircuitOpen
+        expr: max by (provider) (atlas_gateway_circuit_open) == 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Provider {{ $labels.provider }} has been skipped for 5 minutes"
+          runbook: "docs/OPERATIONS.md#providers-failing"
+
+      - alert: TeamBudgetLow
+        expr: atlas_gateway_budget_remaining_usd < 2
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: "Team {{ $labels.team }} has under $2 of monthly budget left"
+          runbook: "docs/OPERATIONS.md#budget"
+
+      - alert: RateLimitingSpike
+        expr: sum by (team) (rate(atlas_gateway_rate_limited_total[5m])) > 1
+        for: 10m
+        labels: { severity: info }
+        annotations:
+          summary: "Team {{ $labels.team }} is being rate-limited more than once a second"
+          runbook: "docs/OPERATIONS.md#rate-limits"
+
+      - alert: UpstreamSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le, provider) (rate(atlas_gateway_upstream_latency_seconds_bucket[5m]))) > 16
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 latency to {{ $labels.provider }} is above 16 s"
+          runbook: "docs/OPERATIONS.md#providers-failing"
