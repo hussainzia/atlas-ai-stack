@@ -75,3 +75,10 @@ teams:
     monthly_budget_usd: 5
     rate_limit: { requests_per_minute: 10, burst: 3 }
     routes: [fast, local]
+  # Only active when ATLAS_LOADTEST_KEY is set (an empty key never matches). Used by scripts/loadtest.py
+  # so load tests measure the gateway, not the normal teams' rate limits. Remove the key after testing.
+  loadtest:
+    api_key: ${ATLAS_LOADTEST_KEY:-}
+    monthly_budget_usd: 1
+    rate_limit: { requests_per_minute: 60000, burst: 5000 }
+    routes: [local, default]

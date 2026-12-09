@@ -192,12 +192,17 @@ tests/        38 tests: gateway, RAG, Mentor, API
 pytest -q
 ```
 
-The tests cover failover on chaos, 429 and 400 responses, circuit breaker states, the Redis Lua token bucket (with fakeredis) against the in-memory version, budget exhaustion, retrieval on both the in-memory store and Qdrant, the citation verifier catching a made-up citation, the time limits of the roadmap planner and every API endpoint. CI runs them on Python 3.11 to 3.13 and builds the Docker image.
+The tests cover failover on chaos, 429 and 400 responses, circuit breaker states, the Redis Lua token bucket (with fakeredis) against the in-memory version, budget exhaustion, retrieval on both the in-memory store and Qdrant, the citation verifier catching a made-up citation, the time limits of the roadmap planner and every API endpoint, the production safety checks, the alert rules and an in-process load test. CI runs them on Python 3.11 to 3.13, runs a 30-second load test and builds the Docker image.
 
 ## Before you deploy
 
+See **[docs/OPERATIONS.md](docs/OPERATIONS.md)**, which covers setup, alerts, backups and restores, rollbacks and load testing.
+
 - Change the team keys in `.env`. The defaults are for development only.
 - Set `ATLAS_ALLOW_CHAOS=false`.
+- Set `ATLAS_ENV=production`. The gateway then refuses to start with default keys or chaos mode on.
+- Run `make backup` regularly (Redis spend counters, the Qdrant index, `data/` and settings). `make restore FILE=…` restores one.
+- Alerts are in `infra/prometheus/alerts.yml` and appear at <http://localhost:9090/alerts>.
 - Run Redis if you have more than one gateway replica. The in-memory limiter counts per process.
 - Model IDs change often. Update them in `config/gateway.yaml` or with the `ATLAS_*_MODEL` variables.
 
